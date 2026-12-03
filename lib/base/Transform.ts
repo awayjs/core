@@ -8,6 +8,8 @@ import { Vector3D } from '../geom/Vector3D';
 
 import { ColorTransform } from './ColorTransform';
 
+import { Settings } from '../Settings';
+
 /**
  * The Transform class provides access to color adjustment properties and two-
  * or three-dimensional transformation objects that can be applied to a display
@@ -69,6 +71,8 @@ export class Transform extends EventDispatcher {
 	private _forwardVector: Vector3D;
 	private _invalidateColorTransform: TransformEvent;
 	private _invalidateMatrix3D: TransformEvent;
+	private _invalidatePosition: TransformEvent;
+	public separatePositionInvalidation: boolean = false;
 	private _inverseMatrix3D: Matrix3D;
 	private _inverseMatrix3DDirty: boolean = true;
 	private _leftVector: Vector3D;
@@ -198,18 +202,12 @@ export class Transform extends EventDispatcher {
 			return;
 
 		this._matrix3D.identity();
+		this._matrix3D.setElements2D(value.a, value.b, value.c, value.d);
+		this._matrix3D.setPosition(value.tx, value.ty, 0);
 
-		this._matrix3D._rawData[0] = value.a;
-		this._matrix3D._rawData[1] = value.b;
-		this._matrix3D._rawData[4] = value.c;
-		this._matrix3D._rawData[5] = value.d;
-		this._matrix3D._rawData[12] = value.tx;
-		this._matrix3D._rawData[13] = value.ty;
-
-		this.invalidateComponents();
 
 		this._matrix3DDirty = false;
-		this._inverseMatrix3DDirty = true;
+		this.invalidateComponents();
 	}
 
 	/**
@@ -230,15 +228,14 @@ export class Transform extends EventDispatcher {
 	}
 
 	public set matrix3D(val: Matrix3D) {
-		if (!val) {
-			this._matrix3D.identity();
+		if (val) {
+			this._matrix3D.copyFrom(val);
 		} else {
-			this._rawData.set(val._rawData);
+			this._matrix3D.identity();
 		}
 
-		this.invalidateComponents();
 		this._matrix3DDirty = false;
-		this._inverseMatrix3DDirty = true;
+		this.invalidateComponents();
 	}
 
 	/**
@@ -354,8 +351,23 @@ export class Transform extends EventDispatcher {
 	 *
 	 */
 	public clearMatrix3D(): void {
-		this._matrix3D.identity();
-		this.invalidateComponents();
+		const matrix = this.matrix3D;
+
+		if (matrix.isIdentity())
+			return;
+
+		const positionOnly = this.separatePositionInvalidation
+			&& Settings.ENABLE_POSITION_CACHING
+			&& matrix.isComponentsIdentity();
+
+		matrix.identity();
+		this._matrix3DDirty = false;
+		this._componentsDirty = true;
+
+		if (positionOnly)
+			this.invalidatePosition();
+		else
+			this.invalidateComponents();
 	}
 
 	/**
@@ -377,10 +389,14 @@ export class Transform extends EventDispatcher {
 		if (this._matrix3DDirty)
 			this.updateMatrix3D();
 
-		transform._rawData.set(this._rawData);
+		transform._matrix3D.copyFrom(this._matrix3D);
+		transform._colorTransform.copyFrom(this._colorTransform);
+
+		transform._matrix3DDirty = false;
+		transform._componentsDirty = true;
+		transform._inverseMatrix3DDirty = true;
 
 		this.invalidateComponents();
-
 		this.invalidateColorTransform();
 	}
 
@@ -400,9 +416,9 @@ export class Transform extends EventDispatcher {
 	}
 
 	public invalidateComponents(): void {
-		this.invalidatePosition();
-
 		this._componentsDirty = true;
+		this._inverseMatrix3DDirty = true;
+		this.dispatchInvalidateMatrix3D();
 	}
 
 	/**
@@ -417,10 +433,7 @@ export class Transform extends EventDispatcher {
 
 		this._matrix3DDirty = true;
 
-		if (!this._invalidateMatrix3D)
-			this._invalidateMatrix3D = new TransformEvent(TransformEvent.INVALIDATE_MATRIX3D, this);
-
-		this.dispatchEvent(this._invalidateMatrix3D);
+		this.dispatchInvalidateMatrix3D();
 	}
 
 	/**
@@ -429,6 +442,18 @@ export class Transform extends EventDispatcher {
 	public invalidatePosition(): void {
 		this._inverseMatrix3DDirty = true;
 
+		if (this.separatePositionInvalidation && Settings.ENABLE_POSITION_CACHING) {
+			if (!this._invalidatePosition)
+				this._invalidatePosition = new TransformEvent(TransformEvent.INVALIDATE_POSITION, this);
+
+			this.dispatchEvent(this._invalidatePosition);
+			return;
+		}
+
+		this.dispatchInvalidateMatrix3D();
+	}
+
+	private dispatchInvalidateMatrix3D(): void {
 		if (!this._invalidateMatrix3D)
 			this._invalidateMatrix3D = new TransformEvent(TransformEvent.INVALIDATE_MATRIX3D, this);
 
@@ -509,9 +534,7 @@ export class Transform extends EventDispatcher {
 	 */
 
 	public moveTo(dx: number, dy: number, dz: number): void {
-		this._matrix3D._rawData[12] = dx;
-		this._matrix3D._rawData[13] = dy;
-		this._matrix3D._rawData[14] = dz;
+		this._matrix3D.setPosition(dx, dy, dz);
 
 		this.invalidatePosition();
 	}
@@ -616,10 +639,16 @@ export class Transform extends EventDispatcher {
 	public translate(axis: Vector3D, distance: number): void {
 		const x: number = axis.x, y: number = axis.y, z: number = axis.z;
 		const len: number = distance / Math.sqrt(x * x + y * y + z * z);
+		const matrix = this.matrix3D;
+		const raw = matrix._rawData;
+		const projective = raw[3] !== 0 || raw[7] !== 0 || raw[11] !== 0;
 
-		this.matrix3D.appendTranslation(x * len, y * len, z * len);
+		matrix.appendTranslation(x * len, y * len, z * len);
 
-		this.invalidatePosition();
+		if (projective)
+			this.invalidateComponents();
+		else
+			this.invalidatePosition();
 	}
 
 	/**
@@ -631,10 +660,16 @@ export class Transform extends EventDispatcher {
 	public translateLocal(axis: Vector3D, distance: number): void {
 		const x: number = axis.x, y: number = axis.y, z: number = axis.z;
 		const len: number = distance / Math.sqrt(x * x + y * y + z * z);
+		const matrix = this.matrix3D;
+		const raw = matrix._rawData;
+		const projective = raw[3] !== 0 || raw[7] !== 0 || raw[11] !== 0;
 
-		this.matrix3D.prependTranslation(x * len, y * len, z * len);
+		matrix.prependTranslation(x * len, y * len, z * len);
 
-		this.invalidatePosition();
+		if (projective)
+			this.invalidateComponents();
+		else
+			this.invalidatePosition();
 	}
 
 	/**

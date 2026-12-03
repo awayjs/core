@@ -582,41 +582,18 @@ export class Rectangle {
 	 * @param toUnion A Rectangle object to add to this Rectangle object.
 	 * @return A new Rectangle object that is the union of the two rectangles.
 	 */
-	public union(toUnion: Rectangle): Rectangle {
-		const raw: Float32Array = this._rawData;
-		const rawUnion: Float32Array = toUnion._rawData;
+	public union(toUnion: Rectangle, target: Rectangle | null = null): Rectangle {
+		const raw = this._rawData;
+		const rawUnion = toUnion._rawData;
+		const out = target == null ? new Rectangle() : target;
 
-		const target: Rectangle = new Rectangle();
-		const rawTarget: Float32Array = target._rawData;
+		const left = Math.min(raw[0], rawUnion[0]);
+		const top = Math.min(raw[1], rawUnion[1]);
+		const right = Math.max(raw[0] + raw[2], rawUnion[0] + rawUnion[2]);
+		const bottom = Math.max(raw[1] + raw[3], rawUnion[1] + rawUnion[3]);
 
-		if (raw[0] < rawUnion[0]) {
-			rawTarget[0] = raw[0];
-			rawTarget[2] = rawUnion[0] - raw[0] + rawUnion[2];
+		out.setTo(left, top, right - left, bottom - top);
 
-			if (rawTarget[2] < raw[2])
-				rawTarget[2] = raw[2];
-		} else {
-			rawTarget[0] = rawUnion[0];
-			rawTarget[2] = raw[0] - rawUnion[0] + raw[2];
-
-			if (rawTarget[2] < rawUnion[2])
-				rawTarget[2] = rawUnion[2];
-		}
-
-		if (raw[1] < rawUnion[1]) {
-			rawTarget[1] = raw[1];
-			rawTarget[3] = rawUnion[1] - raw[1] + rawUnion[3];
-
-			if (rawTarget[3] < raw[3])
-				rawTarget[3] = raw[3];
-		} else {
-			rawTarget[1] = rawUnion[1];
-			rawTarget[3] = raw[1] - rawUnion[1] + raw[3];
-
-			if (rawTarget[3] < rawUnion[3])
-				rawTarget[3] = rawUnion[3];
-		}
-
-		return target;
+		return out;
 	}
 }

@@ -821,6 +821,43 @@ export class Matrix3D {
 		return false;
 	}
 
+	public isComponentsIdentity(): boolean {
+		const raw = this._rawData;
+
+		return raw[0] === 1 && raw[5] === 1 && raw[10] === 1 && raw[15] === 1 &&
+			raw[1] === 0 && raw[2] === 0 && raw[3] === 0 &&
+			raw[4] === 0 && raw[6] === 0 && raw[7] === 0 &&
+			raw[8] === 0 && raw[9] === 0 && raw[11] === 0;
+	}
+
+	public isPositionIdentity(): boolean {
+		const raw = this._rawData;
+
+		return raw[12] === 0 && raw[13] === 0 && raw[14] === 0;
+	}
+
+	public setPosition(x: number, y: number, z: number): void {
+		const raw = this._rawData;
+		raw[12] = x;
+		raw[13] = y;
+		raw[14] = z;
+	}
+
+	public setElements2D(a: number, b: number, c: number, d: number): void {
+		const raw = this._rawData;
+		raw[0] = a;
+		raw[1] = b;
+		raw[4] = c;
+		raw[5] = d;
+	}
+
+	public setScale(x: number, y: number, z: number): void {
+		const raw = this._rawData;
+		raw[0] = x;
+		raw[5] = y;
+		raw[10] = z;
+	}
+
 	/**
 	 * Prepends a matrix by multiplying the current Matrix3D object by another Matrix3D object.
 	 */

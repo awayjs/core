@@ -17,6 +17,11 @@ export class TransformEvent extends EventBase {
 
 	/**
 	 *
+	 */
+	public static INVALIDATE_POSITION: string = 'invalidatePosition';
+
+	/**
+	 *
 	 * @returns {Transform}
 	 */
 	public get transform(): Transform {

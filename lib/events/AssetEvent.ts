@@ -36,6 +36,12 @@ export class AssetEvent extends EventBase {
 	 */
 	public static TEXTURE_SIZE_ERROR: string = 'textureSizeError';
 
+	/**
+	 *
+	 */
+	public static INVALIDATE: string = 'invalidate';
+	public static CLEAR: string = 'clear';
+
 	private _asset: IAsset;
 	private _prevName: string;
 

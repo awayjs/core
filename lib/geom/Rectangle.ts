@@ -595,7 +595,7 @@ export class Rectangle {
 
 		if (raw[0] < rawUnion[0]) {
 			width = rawUnion[0] - raw[0] + rawUnion[2];
-			rawTarget[0] = raw[0];	
+			rawTarget[0] = raw[0];
 			rawTarget[2] = (width < raw[2]) ? raw[2] : width;
 		} else {
 			width = raw[0] - rawUnion[0] + raw[2];

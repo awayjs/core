@@ -863,6 +863,72 @@ export class Matrix3D {
 	}
 
 	/**
+	 * Rotates the matrix so that the object-local axis at points from the matrix
+	 * position towards pos, with the object-local axis up aligned to world up
+	 * (0, -1, 0). Scale and position are preserved.
+	 */
+	public pointAt(pos: Vector3D, at: Vector3D = null, up: Vector3D = null): void {
+		const m: Float32Array = this._rawData;
+
+		let ax: number = 0, ay: number = 1, az: number = 0;
+		if (at) {
+			ax = at.x;
+			ay = at.y;
+			az = at.z;
+		}
+
+		let ux: number = 0, uy: number = 0, uz: number = 1;
+		if (up) {
+			ux = up.x;
+			uy = up.y;
+			uz = up.z;
+		}
+
+		// local frame: at, up made orthogonal to at, and side = up x at
+		let len: number = Math.sqrt(ax * ax + ay * ay + az * az);
+		ax /= len;
+		ay /= len;
+		az /= len;
+
+		const dot: number = ux * ax + uy * ay + uz * az;
+		let lux: number = ux - dot * ax, luy: number = uy - dot * ay, luz: number = uz - dot * az;
+		len = Math.sqrt(lux * lux + luy * luy + luz * luz);
+		lux /= len;
+		luy /= len;
+		luz /= len;
+
+		const lsx: number = luy * az - luz * ay, lsy: number = luz * ax - lux * az, lsz: number = lux * ay - luy * ax;
+
+		// world frame: forward towards pos, world up (0, -1, 0) orthogonal to forward
+		let fx: number = pos.x - m[12], fy: number = pos.y - m[13], fz: number = pos.z - m[14];
+		len = Math.sqrt(fx * fx + fy * fy + fz * fz);
+		fx /= len;
+		fy /= len;
+		fz /= len;
+
+		let wux: number = fx * fy, wuy: number = fy * fy - 1, wuz: number = fz * fy;
+		len = Math.sqrt(wux * wux + wuy * wuy + wuz * wuz);
+		wux /= len;
+		wuy /= len;
+		wuz /= len;
+
+		const wsx: number = wuy * fz - wuz * fy, wsy: number = wuz * fx - wux * fz, wsz: number = wux * fy - wuy * fx;
+
+		// rotate each axis from the local frame to the world frame, keeping its scale
+		const ls: number[] = [lsx, lsy, lsz], lu: number[] = [lux, luy, luz], la: number[] = [ax, ay, az];
+		for (let i = 0; i < 3; i++) {
+			const o: number = i * 4;
+			const scale: number = Math.sqrt(m[o] * m[o] + m[o + 1] * m[o + 1] + m[o + 2] * m[o + 2]);
+
+			m[o] = (wsx * ls[i] + wux * lu[i] + fx * la[i]) * scale;
+			m[o + 1] = (wsy * ls[i] + wuy * lu[i] + fy * la[i]) * scale;
+			m[o + 2] = (wsz * ls[i] + wuz * lu[i] + fz * la[i]) * scale;
+		}
+
+		this._isDirty = true;
+	}
+
+	/**
 	 * Sets the translation components and updates the position flag from the
 	 * written values.
 	 */

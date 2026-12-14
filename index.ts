@@ -1,5 +1,5 @@
 
-console.debug('AwayJS - Core - 0.9.66');
+console.debug('AwayJS - Core - 0.9.67');
 
 import './lib/base/Maps';
 import './lib/base/Numbers';

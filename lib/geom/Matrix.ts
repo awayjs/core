@@ -188,6 +188,31 @@ export class Matrix {
 	}
 
 	/**
+	 * Determines whether the object specified in the <code>toCompare</code>
+	 * parameter is equal to this Matrix object. This method compares the
+	 * <code>a</code>, <code>b</code>, <code>c</code>, <code>d</code>,
+	 * <code>tx</code> and <code>ty</code> properties of an object against the
+	 * same properties of this Matrix object.
+	 *
+	 * @param toCompare The matrix to compare to this Matrix object.
+	 * @return A value of <code>true</code> if the object has exactly the same
+	 *         values for the <code>a</code>, <code>b</code>, <code>c</code>,
+	 *         <code>d</code>, <code>tx</code> and <code>ty</code> properties as
+	 *         this Matrix object; otherwise <code>false</code>.
+	 */
+	public equals(toCompare: Matrix): boolean {
+		const raw: Float32Array = this.rawData;
+		const rawCompare: Float32Array = toCompare.rawData;
+
+		return (raw[0] == rawCompare[0] &&
+				raw[1] == rawCompare[1] &&
+				raw[2] == rawCompare[2] &&
+				raw[3] == rawCompare[3] &&
+				raw[4] == rawCompare[4] &&
+				raw[5] == rawCompare[5]);
+	}
+
+	/**
 	 * Returns a new Matrix object that is a clone of this matrix, with an exact
 	 * copy of the contained object.
 	 *

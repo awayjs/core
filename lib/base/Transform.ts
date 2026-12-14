@@ -110,7 +110,7 @@ export class Transform extends EventDispatcher {
 
 	public set colorTransform(value: ColorTransform | undefined) {
 		if (value) {
-			this._rawData.set(value._rawData, 16);
+			this._colorTransform.copyFrom(value);
 		} else {
 			this._colorTransform.clear();
 		}

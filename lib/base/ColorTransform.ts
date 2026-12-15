@@ -40,10 +40,13 @@ import { ColorUtils } from '../utils/ColorUtils';
  * clip(such as a loaded SWF object). They apply only to graphics and symbols
  * that are attached to the movie clip.</p>
  */
+// 0x3f800000 is 1.0f
+const ONE = 0x3f800000;
+
 export class ColorTransform {
 
-	// set once a value may differ from identity, only clear() and copyFrom() reset it
-	// code writing _rawData directly must set it, copyRawDataFrom does
+	// true when not identity; the setters only set it, copyRawDataFrom and setTo set it exactly,
+	// clear() and copyFrom() reset it
 	private _isDirty = false;
 
 	public isIdentity() {
@@ -51,6 +54,8 @@ export class ColorTransform {
 	}
 
 	public _rawData: Float32Array;
+
+	private _rawDataInt: Int32Array;
 
 	public concat(second: ColorTransform): void {
 		this._rawData[0] *= second._rawData[0];
@@ -259,6 +264,8 @@ export class ColorTransform {
 			this.blueOffset = blueOffset;
 			this.alphaOffset = alphaOffset;
 		}
+
+		this._rawDataInt = new Int32Array(this._rawData.buffer, this._rawData.byteOffset, 8);
 	}
 
 	public setTo(
@@ -282,9 +289,7 @@ export class ColorTransform {
 		raw[6] = blueOffset;
 		raw[7] = alphaOffset;
 
-		this._isDirty = this._isDirty || redMultiplier !== 1 || greenMultiplier !== 1
-			|| blueMultiplier !== 1 || alphaMultiplier !== 1
-			|| redOffset !== 0 || greenOffset !== 0 || blueOffset !== 0 || alphaOffset !== 0;
+		this._updateDirty();
 	}
 
 	public copyRawDataFrom(sourceData: Float32Array, offset: number = 0): void {
@@ -299,8 +304,13 @@ export class ColorTransform {
 		targetData[6] = sourceData[offset + 6];
 		targetData[7] = sourceData[offset + 7];
 
-		// todo deep check
-		this._isDirty = true;
+		this._updateDirty();
+	}
+
+	private _updateDirty(): void {
+		const i = this._rawDataInt;
+
+		this._isDirty = ((i[0] ^ ONE) | (i[1] ^ ONE) | (i[2] ^ ONE) | (i[3] ^ ONE) | i[4] | i[5] | i[6] | i[7]) !== 0;
 	}
 
 	public clear() {

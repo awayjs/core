@@ -42,13 +42,12 @@ import { ColorUtils } from '../utils/ColorUtils';
  */
 export class ColorTransform {
 
+	// set once a value may differ from identity, only clear() and copyFrom() reset it
+	// code writing _rawData directly must set it, copyRawDataFrom does
 	private _isDirty = false;
 
 	public isIdentity() {
-		// raw data can be written directly (timeline, playerglobal), so check the values
-		const raw = this._rawData;
-		return (raw[0] == 1 && raw[1] == 1 && raw[2] == 1 && raw[3] == 1
-			&& raw[4] == 0 && raw[5] == 0 && raw[6] == 0 && raw[7] == 0);
+		return !this._isDirty;
 	}
 
 	public _rawData: Float32Array;
@@ -262,17 +261,17 @@ export class ColorTransform {
 		}
 	}
 
-	public copyRawDataFrom(sourceData: Float32Array): void {
+	public copyRawDataFrom(sourceData: Float32Array, offset: number = 0): void {
 		const targetData = this._rawData;
 
-		targetData[0] = sourceData[0];
-		targetData[1] = sourceData[1];
-		targetData[2] = sourceData[2];
-		targetData[3] = sourceData[3];
-		targetData[4] = sourceData[4];
-		targetData[5] = sourceData[5];
-		targetData[6] = sourceData[6];
-		targetData[7] = sourceData[7];
+		targetData[0] = sourceData[offset];
+		targetData[1] = sourceData[offset + 1];
+		targetData[2] = sourceData[offset + 2];
+		targetData[3] = sourceData[offset + 3];
+		targetData[4] = sourceData[offset + 4];
+		targetData[5] = sourceData[offset + 5];
+		targetData[6] = sourceData[offset + 6];
+		targetData[7] = sourceData[offset + 7];
 
 		// todo deep check
 		this._isDirty = true;

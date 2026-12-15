@@ -261,6 +261,32 @@ export class ColorTransform {
 		}
 	}
 
+	public setTo(
+		redMultiplier: number,
+		greenMultiplier: number,
+		blueMultiplier: number,
+		alphaMultiplier: number,
+		redOffset: number,
+		greenOffset: number,
+		blueOffset: number,
+		alphaOffset: number
+	): void {
+		const raw = this._rawData;
+
+		raw[0] = redMultiplier;
+		raw[1] = greenMultiplier;
+		raw[2] = blueMultiplier;
+		raw[3] = alphaMultiplier;
+		raw[4] = redOffset;
+		raw[5] = greenOffset;
+		raw[6] = blueOffset;
+		raw[7] = alphaOffset;
+
+		this._isDirty = this._isDirty || redMultiplier !== 1 || greenMultiplier !== 1
+			|| blueMultiplier !== 1 || alphaMultiplier !== 1
+			|| redOffset !== 0 || greenOffset !== 0 || blueOffset !== 0 || alphaOffset !== 0;
+	}
+
 	public copyRawDataFrom(sourceData: Float32Array, offset: number = 0): void {
 		const targetData = this._rawData;
 

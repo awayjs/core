@@ -253,19 +253,14 @@ export class ColorTransform {
 
 		if (redMultiplier instanceof Float32Array) {
 			this._rawData = redMultiplier;
+			this._rawDataInt = new Int32Array(this._rawData.buffer, this._rawData.byteOffset, 8);
+			this._updateDirty();
 		} else {
 			this._rawData = new Float32Array(8);
-			this.redMultiplier = Number(redMultiplier);
-			this.greenMultiplier = greenMultiplier;
-			this.blueMultiplier = blueMultiplier;
-			this.alphaMultiplier = alphaMultiplier;
-			this.redOffset = redOffset;
-			this.greenOffset = greenOffset;
-			this.blueOffset = blueOffset;
-			this.alphaOffset = alphaOffset;
+			this._rawDataInt = new Int32Array(this._rawData.buffer);
+			this.setTo(redMultiplier, greenMultiplier, blueMultiplier, alphaMultiplier,
+				redOffset, greenOffset, blueOffset, alphaOffset);
 		}
-
-		this._rawDataInt = new Int32Array(this._rawData.buffer, this._rawData.byteOffset, 8);
 	}
 
 	public setTo(

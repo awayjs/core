@@ -40,8 +40,13 @@ import { ColorUtils } from '../utils/ColorUtils';
  * clip(such as a loaded SWF object). They apply only to graphics and symbols
  * that are attached to the movie clip.</p>
  */
+// 0x3f800000 is 1.0f
+const ONE = 0x3f800000;
+
 export class ColorTransform {
 
+	// true when not identity; the setters only set it, copyRawDataFrom and setTo set it exactly,
+	// clear() and copyFrom() reset it
 	private _isDirty = false;
 
 	public isIdentity() {
@@ -49,6 +54,8 @@ export class ColorTransform {
 	}
 
 	public _rawData: Float32Array;
+
+	private _rawDataInt: Int32Array;
 
 	public concat(second: ColorTransform): void {
 		this._rawData[0] *= second._rawData[0];
@@ -60,7 +67,7 @@ export class ColorTransform {
 		this._rawData[6] += second._rawData[6];
 		this._rawData[7] += second._rawData[7];
 
-		this._isDirty = this._isDirty || second._isDirty;
+		this._isDirty ||= second._isDirty;
 	}
 
 	/**
@@ -79,7 +86,7 @@ export class ColorTransform {
 	public set alphaMultiplier(value: number) {
 		this._rawData[3] = value;
 
-		this._isDirty = this._isDirty || value !== 1;
+		this._isDirty ||= value !== 1;
 	}
 
 	/**
@@ -94,7 +101,7 @@ export class ColorTransform {
 	public set alphaOffset(value: number) {
 		this._rawData[7] = value;
 
-		this._isDirty = this._isDirty || value !== 0;
+		this._isDirty ||= value !== 0;
 	}
 
 	/**
@@ -107,7 +114,7 @@ export class ColorTransform {
 	public set blueMultiplier(value: number) {
 		this._rawData[2] = value;
 
-		this._isDirty = this._isDirty || value !== 1;
+		this._isDirty ||= value !== 1;
 	}
 
 	/**
@@ -121,7 +128,7 @@ export class ColorTransform {
 	public set blueOffset(value: number) {
 		this._rawData[6] = value;
 
-		this._isDirty = this._isDirty || value !== 0;
+		this._isDirty ||= value !== 0;
 	}
 
 	/**
@@ -134,7 +141,7 @@ export class ColorTransform {
 	public set greenMultiplier(value: number) {
 		this._rawData[1] = value;
 
-		this._isDirty = this._isDirty || value !== 1;
+		this._isDirty ||= value !== 1;
 	}
 
 	/**
@@ -148,7 +155,7 @@ export class ColorTransform {
 	public set greenOffset(value: number) {
 		this._rawData[5] = value;
 
-		this._isDirty = this._isDirty || value !== 0;
+		this._isDirty ||= value !== 0;
 	}
 
 	/**
@@ -161,7 +168,7 @@ export class ColorTransform {
 	public set redMultiplier(value: number) {
 		this._rawData[0] = value;
 
-		this._isDirty = this._isDirty || value !== 1;
+		this._isDirty ||= value !== 1;
 	}
 
 	/**
@@ -175,7 +182,7 @@ export class ColorTransform {
 	public set redOffset(value: number) {
 		this._rawData[4] = value;
 
-		this._isDirty = this._isDirty || value !== 0;
+		this._isDirty ||= value !== 0;
 	}
 
 	/**
@@ -246,33 +253,59 @@ export class ColorTransform {
 
 		if (redMultiplier instanceof Float32Array) {
 			this._rawData = redMultiplier;
+			this._rawDataInt = new Int32Array(this._rawData.buffer, this._rawData.byteOffset, 8);
+			this._updateDirty();
 		} else {
 			this._rawData = new Float32Array(8);
-			this.redMultiplier = Number(redMultiplier);
-			this.greenMultiplier = greenMultiplier;
-			this.blueMultiplier = blueMultiplier;
-			this.alphaMultiplier = alphaMultiplier;
-			this.redOffset = redOffset;
-			this.greenOffset = greenOffset;
-			this.blueOffset = blueOffset;
-			this.alphaOffset = alphaOffset;
+			this._rawDataInt = new Int32Array(this._rawData.buffer);
+			this.setTo(redMultiplier, greenMultiplier, blueMultiplier, alphaMultiplier,
+				redOffset, greenOffset, blueOffset, alphaOffset);
 		}
 	}
 
-	public copyRawDataFrom(sourceData: Float32Array): void {
+	public setTo(
+		redMultiplier: number,
+		greenMultiplier: number,
+		blueMultiplier: number,
+		alphaMultiplier: number,
+		redOffset: number,
+		greenOffset: number,
+		blueOffset: number,
+		alphaOffset: number
+	): void {
+		const raw = this._rawData;
+
+		raw[0] = redMultiplier;
+		raw[1] = greenMultiplier;
+		raw[2] = blueMultiplier;
+		raw[3] = alphaMultiplier;
+		raw[4] = redOffset;
+		raw[5] = greenOffset;
+		raw[6] = blueOffset;
+		raw[7] = alphaOffset;
+
+		this._updateDirty();
+	}
+
+	public copyRawDataFrom(sourceData: Float32Array, offset: number = 0): void {
 		const targetData = this._rawData;
 
-		targetData[0] = sourceData[0];
-		targetData[1] = sourceData[1];
-		targetData[2] = sourceData[2];
-		targetData[3] = sourceData[3];
-		targetData[4] = sourceData[4];
-		targetData[5] = sourceData[5];
-		targetData[6] = sourceData[6];
-		targetData[7] = sourceData[7];
+		targetData[0] = sourceData[offset];
+		targetData[1] = sourceData[offset + 1];
+		targetData[2] = sourceData[offset + 2];
+		targetData[3] = sourceData[offset + 3];
+		targetData[4] = sourceData[offset + 4];
+		targetData[5] = sourceData[offset + 5];
+		targetData[6] = sourceData[offset + 6];
+		targetData[7] = sourceData[offset + 7];
 
-		// todo deep check
-		this._isDirty = true;
+		this._updateDirty();
+	}
+
+	private _updateDirty(): void {
+		const i = this._rawDataInt;
+
+		this._isDirty = ((i[0] ^ ONE) | (i[1] ^ ONE) | (i[2] ^ ONE) | (i[3] ^ ONE) | i[4] | i[5] | i[6] | i[7]) !== 0;
 	}
 
 	public clear() {
@@ -326,7 +359,7 @@ export class ColorTransform {
 		this.blueMultiplier *= ct.blueMultiplier;
 		this.alphaMultiplier *= ct.alphaMultiplier;
 
-		this._isDirty = this._isDirty || ct._isDirty;
+		this._isDirty ||= ct._isDirty;
 	}
 
 	public _isRenderable(): boolean {

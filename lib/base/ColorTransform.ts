@@ -45,7 +45,10 @@ export class ColorTransform {
 	private _isDirty = false;
 
 	public isIdentity() {
-		return !this._isDirty;
+		// raw data can be written directly (timeline, playerglobal), so check the values
+		const raw = this._rawData;
+		return (raw[0] == 1 && raw[1] == 1 && raw[2] == 1 && raw[3] == 1
+			&& raw[4] == 0 && raw[5] == 0 && raw[6] == 0 && raw[7] == 0);
 	}
 
 	public _rawData: Float32Array;
